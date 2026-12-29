@@ -13,7 +13,7 @@ internal static class Program
     public static int Main()
     {
         SmokeTest.Log("Starting desktop host");
-        return new Application().Run(new DeskWindow());
+        return new Application().Run(new PhoneWindow());
     }
 }
 

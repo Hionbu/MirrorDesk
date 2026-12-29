@@ -1,0 +1,119 @@
+<Window x:Class="MirrorDesk.PhoneWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="MirrorDesk  ·  单台 iPhone 键鼠" Width="1100" Height="750" MinWidth="860" MinHeight="580"
+ WindowStartupLocation="CenterScreen" FontSize="14" FontFamily="Segoe UI, Microsoft YaHei UI"
+ Background="#0D1017" Foreground="#F2F5FC" UseLayoutRounding="True">
+ <Window.Resources>
+  <Style TargetType="TextBlock">
+   <Setter Property="TextWrapping" Value="Wrap"/>
+   <Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+  <Style TargetType="Button">
+   <Setter Property="Background" Value="#293249"/>
+   <Setter Property="Foreground" Value="White"/>
+   <Setter Property="Padding" Value="15,9"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Border x:Name="Face" CornerRadius="7" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+       <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Opacity" Value=".82"/></Trigger>
+       <Trigger Property="IsPressed" Value="True"><Setter TargetName="Face" Property="Opacity" Value=".6"/></Trigger>
+       <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Face" Property="Opacity" Value=".38"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <Style x:Key="Caption" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+   <Setter Property="Foreground" Value="#ADB9D0"/>
+   <Setter Property="FontSize" Value="13"/>
+   <Setter Property="LineHeight" Value="21"/>
+  </Style>
+  <Style x:Key="Box" TargetType="Border">
+   <Setter Property="Background" Value="#171C27"/>
+   <Setter Property="BorderBrush" Value="#2A3447"/>
+   <Setter Property="BorderThickness" Value="1"/>
+   <Setter Property="CornerRadius" Value="14"/>
+   <Setter Property="Padding" Value="22"/>
+  </Style>
+ </Window.Resources>
+ <DockPanel Margin="26,16,26,20">
+  <Grid DockPanel.Dock="Top" Margin="0,0,0,18">
+   <StackPanel Orientation="Horizontal">
+    <Border Background="#506FEB" Width="36" Height="36" CornerRadius="10">
+     <TextBlock Text="M" HorizontalAlignment="Center" FontSize="22" FontWeight="Bold"/>
+    </Border>
+    <TextBlock FontWeight="Bold" FontSize="23" Margin="11,0,20,0">MirrorDesk</TextBlock>
+    <TextBlock Foreground="#B8C4DB">单台 iPhone 键鼠</TextBlock>
+    <Border Background="#3B3022" CornerRadius="5" Margin="12,0,0,0" Padding="9,4" VerticalAlignment="Center">
+     <TextBlock Text="蓝牙实验版" Foreground="#FFCE8C" FontSize="12"/>
+    </Border>
+   </StackPanel>
+   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+    <Button Name="Pin" Content="窗口置顶" Click="TogglePin" Margin="0,0,9,0"/>
+    <Button Name="Demo" Content="四台模拟演示" Click="ShowDemo"/>
+   </StackPanel>
+  </Grid>
+  <Border DockPanel.Dock="Bottom" Style="{StaticResource Box}" Margin="0,15,0,0" Padding="18,14">
+   <DockPanel>
+    <Button DockPanel.Dock="Right" Name="End" Click="StopInput" Content="停止控制  Esc" Background="#C23850" IsEnabled="False" Margin="10,0,0,0"/>
+    <Button DockPanel.Dock="Right" Name="Start" Click="StartInput" Content="开始手动控制" Background="#486CF2" IsEnabled="False" Margin="12,0,0,0"/>
+    <StackPanel VerticalAlignment="Center">
+     <TextBlock Name="State" Text="未控制任何设备" FontSize="16" FontWeight="SemiBold"/>
+     <TextBlock Name="Message" Style="{StaticResource Caption}" Text="先检测这台电脑能否作为蓝牙外设。程序不会自动配对。"/>
+    </StackPanel>
+   </DockPanel>
+  </Border>
+  <Grid>
+   <Grid.ColumnDefinitions><ColumnDefinition Width="345"/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
+   <Border Style="{StaticResource Box}" Padding="17">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+     <StackPanel Margin="1,0,8,0">
+      <TextBlock FontSize="17" FontWeight="SemiBold" Text="01   电脑蓝牙"/>
+      <TextBlock Name="Radio" Style="{StaticResource Caption}" Text="未检测" Margin="0,9,0,12"/>
+      <StackPanel Orientation="Horizontal">
+       <Button Name="Probe" Content="检测" Click="Detect"/>
+       <Button Name="Service" Content="开启配对广播" Margin="10,0,0,0" Click="ToggleService"/>
+      </StackPanel>
+      <TextBlock Name="Broadcast" Text="蓝牙服务未开启" Foreground="#8BACFF" Margin="0,12,0,0"/>
+      <Border Background="#303A4F" Height="1" Margin="0,18"/>
+      <DockPanel>
+       <Button Name="Refresh" DockPanel.Dock="Right" Padding="12,6" Content="刷新" Click="Reload" IsEnabled="False"/>
+       <TextBlock FontSize="17" FontWeight="SemiBold" Text="02   确认设备"/>
+      </DockPanel>
+      <TextBlock Name="Counts" Style="{StaticResource Caption}" Margin="0,9,0,10"/>
+      <TextBlock Text="选择已配对且同时订阅鼠标和键盘的设备" Style="{StaticResource Caption}"/>
+      <ComboBox Name="Targets" Margin="0,7,0,14" MinHeight="34" Padding="9,6" Foreground="#172037" SelectionChanged="TargetChanged"/>
+      <CheckBox Name="Consent" Foreground="#EDF3FF" Checked="ConsentChanged" Unchecked="ConsentChanged" VerticalContentAlignment="Center">
+       <TextBlock Text="已核对目标，手机已开启辅助触控" Margin="4,0,0,0" FontSize="13"/>
+      </CheckBox>
+      <Border Background="#303A4F" Height="1" Margin="0,18"/>
+      <TextBlock FontWeight="SemiBold" Text="指针速度"/>
+      <Slider Name="Speed" Minimum=".25" Maximum="2" Value="1" TickFrequency=".25" IsSnapToTickEnabled="True" Margin="0,10,0,0"/>
+      <TextBlock Style="{StaticResource Caption}" Text="按 Esc、切换窗口或连接变化都会停止。本次峰值仅统计订阅键鼠服务的设备，不代表最大容量。" Margin="0,12,0,0"/>
+     </StackPanel>
+    </ScrollViewer>
+   </Border>
+   <Border Grid.Column="2" Name="Pad" Style="{StaticResource Box}" Focusable="True" FocusVisualStyle="{x:Null}" ClipToBounds="True" Padding="24">
+    <Grid>
+     <StackPanel VerticalAlignment="Center" MaxWidth="450">
+      <TextBlock Name="PadTitle" Text="手动触控板" FontWeight="SemiBold" HorizontalAlignment="Center" FontSize="24"/>
+      <TextBlock Name="PadHint" Style="{StaticResource Caption}" TextAlignment="Center" Margin="0,9,0,24" Text="操作时请看手机屏幕。此区域传递相对位移，不显示手机画面。"/>
+      <Border Background="#101520" Padding="18,15" CornerRadius="10">
+       <StackPanel Name="Guide">
+        <TextBlock Text="在 iPhone 上配对" FontWeight="SemiBold"/>
+        <TextBlock Name="Steps" Style="{StaticResource Caption}" Margin="0,8,0,0"/>
+       </StackPanel>
+       </Border>
+     </StackPanel>
+     <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Bottom" HorizontalAlignment="Center" Text="移动  ·  左键点按与拖动  ·  滚轮  ·  实体键盘"/>
+    </Grid>
+   </Border>
+  </Grid>
+ </DockPanel>
+</Window>
