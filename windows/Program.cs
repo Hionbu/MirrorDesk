@@ -10,7 +10,11 @@ namespace MirrorDesk;
 internal static class Program
 {
     [STAThread]
-    public static void Main() => new Application().Run(new DeskWindow());
+    public static int Main()
+    {
+        SmokeTest.Log("Starting desktop host");
+        return new Application().Run(new DeskWindow());
+    }
 }
 
 internal sealed class DeskWindow : Window
@@ -63,9 +67,19 @@ internal sealed class DeskWindow : Window
                 ready = false;
                 Topmost = false;
             };
-            web.NavigationCompleted += (_, e) => {
+            web.NavigationCompleted += async (_, e) => {
                 ready = e.IsSuccess;
                 if (!ready && !closed) Fail("本地界面未能加载，请检查应用版本。");
+                if (SmokeTest.Enabled && ready && !closed)
+                {
+                    try
+                    {
+                        await SmokeTest.Check(this, web);
+                        SmokeTest.Log("PASS");
+                        Application.Current.Shutdown(0);
+                    }
+                    catch (Exception error) { Fail(error.ToString()); }
+                }
             };
             web.WebMessageReceived += (_, e) => {
                 if (e.Source != Entry || !ready || closed) return;
@@ -116,6 +130,12 @@ internal sealed class DeskWindow : Window
         if (closed) return;
         ready = false;
         Topmost = false;
+        if (SmokeTest.Enabled)
+        {
+            SmokeTest.Log(message);
+            Application.Current.Shutdown(1);
+            return;
+        }
         MessageBox.Show(this, message, "MirrorDesk", MessageBoxButton.OK, MessageBoxImage.Warning);
         Close();
     }

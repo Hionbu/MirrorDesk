@@ -1,0 +1,51 @@
+name: Windows x64
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['windows/**','src/**','index.html','tests/**','.github/workflows/windows.yml']
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Check session isolation and resources
+        run: node --test tests/sessions.test.cjs tests/package.test.cjs
+      - name: Publish self-contained desktop application
+        shell: cmd
+        run: windows\build.cmd
+      - name: Isolate executable and verify window startup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -Type Directory -Path dist | Out-Null
+          Copy-Item 'windows/bin/package/win-x64/MirrorDesk.exe' dist
+          $exe = (Resolve-Path dist/MirrorDesk.exe).Path
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          Write-Host "SHA256 $hash"
+          $app = Start-Process $exe -ArgumentList '--smoke-test' -WorkingDirectory (Split-Path $exe) -PassThru
+          if (!$app.WaitForExit(60000)) {
+            Stop-Process -Id $app.Id -Force
+            throw 'Startup test timed out'
+          }
+          $log = Join-Path $env:TEMP "MirrorDesk-$($app.Id).log"
+          if (Test-Path $log) { Get-Content -Path $log }
+          if ($app.ExitCode -ne 0 -or !(Test-Path $log) -or (Get-Content $log -Tail 1) -ne 'PASS') {
+            throw "Desktop smoke test failed: $($app.ExitCode)"
+          }
+          "$hash  MirrorDesk.exe" | Set-Content -Encoding ascii dist/SHA256.txt
+          Copy-Item docs/first-phone.md dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: MirrorDesk-win-x64
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
