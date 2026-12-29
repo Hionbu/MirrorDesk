@@ -1,6 +1,15 @@
-# 设计记录 · 0.1.0
+# 设计记录 · 0.2.0
 
-## 已确定的边界
+## Windows 单台输入实验
+
+应用入口是原生 WPF 单台窗口。此前的模拟页面仍可从“模拟演示”单独打开，其 WebView2 消息无法启动蓝牙控制。两个窗口不共享设备身份。当前没有手机画面接收，使用时直接观察手机屏幕。
+
+- 通过 [Windows BLE 外设角色](https://learn.microsoft.com/uwp/api/windows.devices.bluetooth.bluetoothadapter.isperipheralrolesupported)做初筛。在用户要求后创建 [GATT 服务](https://learn.microsoft.com/windows/apps/develop/devices-sensors/gatt-server)，尝试广播 HID 服务 0x1812。报告模式含相对鼠标和键盘。要求读取和写入使用加密连接，Windows 负责系统配对。特定适配器、未打包应用的能力与 iOS 的 HOGP 兼容性均未证实。
+- 依据 [SubscribedClients](https://learn.microsoft.com/uwp/api/windows.devices.bluetooth.genericattributeprofile.gattlocalcharacteristic.subscribedclients) 的会话设备 ID 合并两种订阅。只允许核验通过的配对设备，核对身份、显式启动和前台焦点缺一不可。每次调用指定单一 GATT 客户端，绝不向全部订阅方广播键鼠报告。
+- 指针约每 16 ms 合并位移。队列超过 12 项或发送失败即停。停止清空队列并尽力释放按键，系统已在传输的报告无法撤回。只处理前台窗口的键盘事件。停止服务不删除系统配对。实验版不验证设备厂商，不能自动判断手机是否锁屏。
+- [Bluetooth SIG 拓扑说明](https://www.bluetooth.com/learn-about-bluetooth/topology-options/)指出 BLE 并发数由具体实现决定。就绪计数不可当作设备型号识别、配对总数、稳定连接上限或真机操作成功的证明。
+
+## 模拟窗口的边界
 
 - Windows 目标为桌面 exe。WPF 管理窗口生命周期和 Topmost。WebView2 展示与 Mac 预览相同的本地资源。选用它是为了让离线预览和桌面应用共享可测试的会话逻辑。代价是需要 WebView2 运行时。未来如真机解码需要原生表面，可把视频渲染移至原生层，保留会话状态机。
 - Windows 宿主只允许内嵌入口导航，按白名单响应 [WebResourceRequested](https://learn.microsoft.com/dotnet/api/microsoft.web.webview2.core.corewebview2.addwebresourcerequestedfilter)。合成地址 `https://mirrordesk.invalid/` 只用于内存资源寻址。宿主只接收入口的 pin、unpin，并发回失焦通知。没有外部控制端口、命令执行接口或手机输入通道。

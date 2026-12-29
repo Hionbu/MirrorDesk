@@ -61,6 +61,12 @@ public partial class PhoneWindow : Window
                 InputReports.Usage(Key.Escape) != 0)
                 throw new Exception("Invalid input report encoding");
             SmokeTest.Log("Single device window visible, radio off, input disabled, HID report fixtures passed");
+            var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap((int)ActualWidth,(int)ActualHeight,96,96,PixelFormats.Pbgra32);
+            bitmap.Render((Visual)Content);
+            var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+            encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+            using (var stream = System.IO.File.Create(System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"MirrorDesk-{Environment.ProcessId}.png")))
+                encoder.Save(stream);
             var demo = new DeskWindow { Owner = this };
             demo.Show();
         }
@@ -70,7 +76,7 @@ public partial class PhoneWindow : Window
     private void UpdateDevices()
     {
         Broadcast.Text = link.Status;
-        Counts.Text = $"当前订阅 {link.Subscribed}   ·   其中已配对 {link.Bonded}\n键鼠就绪 {link.Peers.Count}   ·   同时订阅峰值 {link.Peak}";
+        Counts.Text = $"当前订阅 {link.Subscribed}   ·   其中已配对 {link.Bonded}\n键鼠就绪 {link.Peers.Count}   ·   本次就绪峰值 {link.PeakReady}\n同时订阅峰值 {link.Peak}   ·   仅限单台控制";
         if (!link.Active)
         {
             Targets.ItemsSource = null;
@@ -89,8 +95,8 @@ public partial class PhoneWindow : Window
         Service.Content = link.Open ? "关闭蓝牙服务" : "开启配对广播";
         Demo.IsEnabled = idle && !link.Open;
         Refresh.IsEnabled = idle && link.Open;
-        Targets.IsEnabled = idle && link.Peers.Count != 0;
-        Consent.IsEnabled = idle && Targets.SelectedItem != null;
+        Targets.IsEnabled = idle && !link.Checking && link.Peers.Count != 0;
+        Consent.IsEnabled = idle && !link.Checking && Targets.SelectedItem != null;
         Speed.IsEnabled = Pin.IsEnabled = idle;
         Start.IsEnabled = Consent.IsEnabled && Consent.IsChecked == true;
         End.IsEnabled = link.Active;

@@ -33,6 +33,8 @@ internal sealed class PhoneLink
     public int Subscribed { get; private set; }
     public int Bonded { get; private set; }
     public int Peak { get; private set; }
+    public int PeakReady { get; private set; }
+    public bool Checking { get; private set; }
     public bool Open => provider != null;
     public bool Active => selected != null;
     private Peer? selected;
@@ -147,8 +149,7 @@ internal sealed class PhoneLink
     {
         _ = ui.InvokeAsync(async () => {
             if (sender != mouse && sender != keyboard) return;
-            try { await RefreshAsync(); }
-            catch (Exception ex) { Stop("订阅发生变化"); Status = ex.Message; Changed?.Invoke(); }
+            await RefreshSafely();
         });
     }
     private static string Id(GattSubscribedClient c) => c.Session.DeviceId.Id;
@@ -160,44 +161,67 @@ internal sealed class PhoneLink
     {
         _ = ui.InvokeAsync(() => {
             if (selected?.Device == sender) Stop("连接状态变化，已停止");
-            if (Open) Changed?.Invoke();
+            if (Open) _ = RefreshSafely();
         });
     }
+    private async Task RefreshSafely()
+    {
+        try { await RefreshAsync(); }
+        catch (Exception ex) { Stop("订阅发生变化"); Status = ex.Message; Changed?.Invoke(); }
+    }
+
     public async Task RefreshAsync()
     {
-        if (mouse == null || keyboard == null) return;
+        if (!Open || mouse == null || keyboard == null) return;
         var version = ++revision;
-        Stop("正在核对设备，请重新选择");
-        await drain;
-        if (version != revision) return;
-        ClearPeers();
-        var left = mouse.SubscribedClients.ToArray();
-        var right = keyboard.SubscribedClients.ToArray();
-        var ids = left.Concat(right).Select(Id).Distinct().ToArray();
-        Subscribed = ids.Length;
-        Peak = Math.Max(Peak,Subscribed);
-        Changed?.Invoke();
-        foreach (var id in ids)
+        Checking = true;
+        try
         {
-            var device = await BluetoothLEDevice.FromIdAsync(id);
-            if (device == null) continue;
-            if (version != revision) { device.Dispose(); return; }
-            var m = left.FirstOrDefault(c => Id(c)==id);
-            var k = right.FirstOrDefault(c => Id(c)==id);
-            if (device.DeviceInformation.Pairing.IsPaired) Bonded++;
-            if (m != null && k != null)
+            Stop("正在核对设备，请重新选择");
+            await drain;
+            if (version != revision) return;
+            ClearPeers();
+            var left = mouse.SubscribedClients.ToArray();
+            var right = keyboard.SubscribedClients.ToArray();
+            var ids = left.Concat(right).Select(Id).Distinct().ToArray();
+            Subscribed = ids.Length;
+            Peak = Math.Max(Peak,Subscribed);
+            Changed?.Invoke();
+            foreach (var id in ids)
             {
-                var peer = new Peer(id,device,m,k);
-                if (Connected(peer))
+                var device = await BluetoothLEDevice.FromIdAsync(id);
+                if (device == null) continue;
+                if (version != revision) { device.Dispose(); return; }
+                var m = left.FirstOrDefault(c => Id(c)==id);
+                var k = right.FirstOrDefault(c => Id(c)==id);
+                if (device.DeviceInformation.Pairing.IsPaired) Bonded++;
+                if (m != null && k != null)
                 {
-                    device.ConnectionStatusChanged += Disconnected;
-                    peers.Add(peer);
-                    continue;
+                    var peer = new Peer(id,device,m,k);
+                    if (Connected(peer))
+                    {
+                        device.ConnectionStatusChanged += Disconnected;
+                        peers.Add(peer);
+                        continue;
+                    }
                 }
+                device.Dispose();
             }
-            device.Dispose();
+            PeakReady = Math.Max(PeakReady,peers.Count);
         }
-        Changed?.Invoke();
+        catch
+        {
+            if (version == revision) ClearPeers();
+            throw;
+        }
+        finally
+        {
+            if (version == revision)
+            {
+                Checking = false;
+                Changed?.Invoke();
+            }
+        }
     }
     private void ClearPeers()
     {
@@ -211,7 +235,7 @@ internal sealed class PhoneLink
     }
     public bool Begin(Peer peer)
     {
-        if (!Open || Active || sending || releasing || !peers.Contains(peer) || !Connected(peer)) return false;
+        if (!Open || Checking || Active || sending || releasing || !peers.Contains(peer) || !Connected(peer)) return false;
         selected = peer;
         return true;
     }
@@ -265,6 +289,7 @@ internal sealed class PhoneLink
     public async Task CloseAsync()
     {
         ++revision;
+        Checking = false;
         Stop("蓝牙服务已关闭");
         var service = provider;
         provider = null;
