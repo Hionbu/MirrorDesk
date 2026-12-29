@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>MirrorDesk · iPhone 镜像工作台（模拟）</title>
+  <link rel="stylesheet" href="src/style.css">
+  <script defer src="src/sessions.js"></script>
+  <script defer src="src/mock.js"></script>
+  <script defer src="src/art.js"></script>
+  <script defer src="src/ui.js"></script>
+</head>
+<body>
+  <header><div class="wrap bar">
+    <div class="brand"><svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true">
+      <rect x="1" y="6" width="20" height="27" rx="6" fill="#728bff"/>
+      <rect x="11" y="1" width="21" height="28" rx="6" fill="#4565fe" stroke="#10131b" stroke-width="2"/>
+      <path d="M18 23h7" stroke="white" stroke-width="2.4" stroke-linecap="round"/>
+    </svg>MirrorDesk</div>
+    <span class="subtitle">iPhone 镜像工作台</span>
+    <div class="grow"></div>
+    <span class="mock" data-icon="flask">模拟模式</span>
+    <button class="help" data-icon="help" id="help">使用说明</button>
+  </div></header>
+  <main class="wrap">
+    <div class="toolbar">
+      <h1>设备总览</h1>
+      <span class="count" id="count"></span>
+      <div class="grow"></div>
+      <div class="tabs" aria-label="视图">
+        <button data-icon="grid" id="grid" aria-pressed="true">网格</button>
+        <button data-icon="single" id="single" aria-pressed="false">单台</button>
+      </div>
+      <button id="add" class="outline" data-icon="plus">添加模拟设备</button>
+    </div>
+    <div id="workspace">
+      <section id="cards" aria-label="模拟设备"></section>
+      <aside hidden id="switcher" aria-label="切换设备"></aside>
+    </div>
+    <p hidden id="empty">没有模拟设备。点击上方「添加模拟设备」开始。</p>
+    <section id="control" aria-label="手动控制">
+      <div class="deviceIcon" data-icon="phone"></div>
+      <div class="target"><small>当前选中</small><strong id="target"></strong></div>
+      <div class="mode"><strong id="mode" aria-live="polite"></strong><small id="hint"></small></div>
+      <div class="grow"></div>
+      <button id="start" class="primary" data-icon="pointer">开始模拟控制</button>
+      <button id="stop" class="danger" data-icon="stop" hidden>停止控制 <kbd>Esc</kbd></button>
+    </section>
+    <footer><span data-icon="info">画面、连接和输入均为本地模拟，未接入真实 iPhone。</span>
+      <span>MirrorDesk &nbsp; v0.1.0</span></footer>
+  </main>
+  <dialog id="confirm">
+    <h2>开始单台模拟控制</h2>
+    <p id="confirmName"></p>
+    <p>以下两项仅用于演练授权流程，不会发起真实配对。每次启动都需重新确认。</p>
+    <label><input id="pair" type="checkbox">模拟已与所选设备配对</label>
+    <label><input id="assist" type="checkbox">模拟已开启 iOS 辅助触控</label>
+    <div class="actions"><button class="outline" data-close>取消</button><button id="enable" class="primary" disabled>进入模拟</button></div>
+  </dialog>
+  <dialog id="guide">
+    <h2>使用说明</h2>
+    <p>本地演示仅使用生成的锁屏插画和电脑时钟。刷新后恢复初始状态。</p>
+    <h3>查看画面</h3>
+    <p>单击卡片选择设备，双击画面放大。置顶在 Windows 应用中使用单台窗口，在支持画中画的浏览器中打开只读小窗。点击卡片下方的连接图标可模拟断线和重连。</p>
+    <h3>体验单台输入</h3>
+    <p>点击「开始模拟控制」，勾选两项模拟条件。移动鼠标或按方向键移动光标，点击、拖动或按 Enter 查看反馈。没有文本输入，不向设备发送任何指令。</p>
+    <h3>停止控制</h3>
+    <p>点击「停止控制」或按 Esc。切换设备或视图、打开弹窗、窗口失焦、所选设备断开也会停止。重连后须手动重新开始。</p>
+    <div class="actions"><button class="primary" data-close>知道了</button></div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+  <noscript>需要启用 JavaScript 才能使用离线模拟界面。</noscript>
+</body>
+</html>

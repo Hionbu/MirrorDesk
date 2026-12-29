@@ -1,0 +1,6 @@
+.DS_Store
+windows/bin/
+windows/obj/
+windows/packages/
+windows/.vs/
+*.user
